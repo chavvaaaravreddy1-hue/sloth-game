@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sloth & Fruit</title>
+    <!-- Google Fonts - Inter for clean text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Base styles for the page */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #2b2b2b;
+            color: #d1d1d1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+            gap: 20px;
+            overflow: hidden; /* Prevent scrollbars */
+        }
+
+        /* Main game container styling */
+        .game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            background-color: #3b3b3b;
+            padding: 20px;
+        }
+
+        /* Canvas styling for the game board */
+        #gameCanvas {
+            border: 4px solid #4a4a4a;
+            background-color: #1a1a1a;
+            border-radius: 10px;
+            touch-action: none; /* Disable default touch actions */
+        }
+        
+        /* Game Over & Start Screen Overlays */
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .game-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Game Over screen specific styles */
+        #gameOverOverlay {
+            text-align: center;
+        }
+
+        .game-over-message {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .play-again-btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffffff;
+            background-color: #55b6c3;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .play-again-btn:hover {
+            background-color: #4a9fa8;
+        }
+
+        .play-again-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Scoreboard styling */
+        .score-board {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #b3cde0;
+        }
+
+        /* Start screen specific styles */
+        #startScreen {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .start-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #b3cde0;
+        }
+
+        .player-name-input {
+            width: 80%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border: 2px solid #55b6c3;
+            background-color: #4a4a4a;
+            color: #d1d1d1;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .start-btn {
+            background-color: #55b6c3;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: background-color 0.3s;
+        }
+
+        .start-btn:hover {
+            background-color: #4a9fa8;
+        }
+
+        /* Difficulty selector styles */
+        .difficulty-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #4a4a4a;
+            border-radius: 8px;
+        }
+
+        .difficulty-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #d1d1d1;
+            font-weight: bold;
+        }
+        
+        .difficulty-radio {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #55b6c3;
+            background-color: transparent;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .difficulty-radio:checked {
+            background-color: #55b6c3;
+            border: 2px solid #55b6c3;
+        }
+        
+        /* High score list styles */
+        .high-scores-list {
+            margin-top: 20px;
+            padding: 0;
+            list-style: none;
+            text-align: left;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .high-scores-list li {
+            background-color: #4a4a4a;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .high-scores-list h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #b3cde0;
+            font-size: 1.2rem;
+        }
+
+        .new-record-message {
+            color: #ffd700;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        /* Responsive controls for smaller screens */
+        .controls {
+            display: none; /* Hide by default */
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .control-btn {
+            background-color: #55b6c3;
+            color: white;
+            padding: 15px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            user-select: none;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            border: none;
+            transition: background-color 0.3s;
+        }
+
+        .control-btn:hover {
+            background-color: #4a9fa8;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .control-btn.up, .control-btn.down {
+            margin: 0 auto;
+        }
+        
+        .control-grid {
+            display: grid;
+            grid-template-areas: ". up ." "left . right" ". down .";
+            gap: 10px;
+        }
+
+        .control-btn.up { grid-area: up; }
+        .control-btn.left { grid-area: left; }
+        .control-btn.right { grid-area: right; }
+        .control-btn.down { grid-area: down; }
+
+        @media (max-width: 600px) {
+            .controls {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+                grid-template-areas: ". up ." "left down right";
+                gap: 10px;
+                width: 150px;
+            }
+            .control-btn.up { grid-area: up; }
+            .control-btn.left { grid-area: left; }
+            .control-btn.down { grid-area: down; }
+            .control-btn.right { grid-area: right; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- The start screen overlay -->
+        <div id="startScreen" class="game-overlay active">
+            <h1 class="start-title">Sloth & Fruit</h1>
+            <input type="text" id="playerNameInput" class="player-name-input" placeholder="Enter your name">
+            <div class="difficulty-selector">
+                <label class="difficulty-label">
+                    <input type="radio" name="difficulty" value="easy" class="difficulty-radio" checked> Easy
+                </label>
+                <label class="difficulty-label">
+                    <input type="radio" name="difficulty" value="medium" class="difficulty-radio"> Medium
+                </label>
+                <label class="difficulty-label">
+                    <input type="radio" name="difficulty" value="hard" class="difficulty-radio"> Hard
+                </label>
+            </div>
+            <button id="startButton" class="start-btn">Start Game</button>
+            <div id="highScoresContainer">
+                <h3>High Scores</h3>
+                <ol class="high-scores-list" id="highScoresList"></ol>
+            </div>
+        </div>
+
+        <div class="score-board">Score: <span id="score">0</span></div>
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- The game over overlay -->
+        <div id="gameOverOverlay" class="game-overlay">
+            <div class="game-over-message">Game Over!</div>
+            <div class="score-board">Final Score: <span id="finalScore">0</span></div>
+            <div id="newRecordMessage" class="new-record-message" style="display: none;">You set a new record! 🎉</div>
+            <button class="play-again-btn" id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+    <div class="controls">
+        <div class="control-btn" id="upBtn">▲</div>
+        <div class="control-btn" id="leftBtn">◀</div>
+        <div class="control-btn" id="rightBtn">▶</div>
+        <div class="control-btn" id="downBtn">▼</div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreSpan = document.getElementById('score');
+        const finalScoreSpan = document.getElementById('finalScore');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const startButton = document.getElementById('startButton');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const highScoresList = document.getElementById('highScoresList');
+        const newRecordMessage = document.getElementById('newRecordMessage');
+        const controls = document.querySelector('.controls');
+        
+        const upBtn = document.getElementById('upBtn');
+        const downBtn = document.getElementById('downBtn');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const difficultyRadios = document.getElementsByName('difficulty');
+
+        const TILE_SIZE = 20; // Size of a single grid square
+        const EASY_SPEED = 150;
+        const MEDIUM_SPEED = 100;
+        const HARD_SPEED = 75;
+        
+        let gameSpeed;
+        let gameLoopId;
+        let sloth;
+        let fruit;
+        let score;
+        let direction;
+        let isGameOver;
+        let changingDirection;
+        let playerName = "Player";
+        let highScores = [];
+
+        // Emojis for the sloth and fruits
+        const FRUITS = ["🥭", "🍍", "🍌", "🥥", "🥝"];
+        const BONUS_FRUIT = "⭐";
+        const SLOTH_HEAD_EMOJI = "🦥";
+        const SLOTH_BODY_EMOJI = "🦥";
+
+        // Main game loop function
+        function gameLoop() {
+            if (isGameOver) {
+                return;
+            }
+
+            changingDirection = false;
+            
+            setTimeout(() => {
+                moveSloth();
+                checkCollision();
+                draw();
+                gameLoopId = requestAnimationFrame(gameLoop);
+            }, gameSpeed);
+        }
+
+        // Initialize or reset the game
+        function startGame() {
+            // Get selected difficulty
+            let selectedDifficulty = 'medium'; // Default
+            for (const radio of difficultyRadios) {
+                if (radio.checked) {
+                    selectedDifficulty = radio.value;
+                    break;
+                }
+            }
+            
+            switch (selectedDifficulty) {
+                case 'easy':
+                    gameSpeed = EASY_SPEED;
+                    break;
+                case 'medium':
+                    gameSpeed = MEDIUM_SPEED;
+                    break;
+                case 'hard':
+                    gameSpeed = HARD_SPEED;
+                    break;
+            }
+
+            // Set canvas size dynamically based on window size
+            canvas.width = Math.floor(window.innerWidth * 0.8 / TILE_SIZE) * TILE_SIZE;
+            canvas.height = Math.floor(window.innerHeight * 0.6 / TILE_SIZE) * TILE_SIZE;
+            
+            sloth = [{ x: 10, y: 10 }];
+            score = 0;
+            direction = 'right';
+            isGameOver = false;
+            changingDirection = false;
+            playerName = playerNameInput.value.trim() || 'Player'; // Use trim to handle whitespace
+            
+            scoreSpan.textContent = score;
+            hideStartScreen();
+            gameOverOverlay.classList.remove('active');
+            newRecordMessage.style.display = 'none';
+
+            generateFruit();
+            gameLoop();
+        }
+
+        // Moves the sloth's segments
+        function moveSloth() {
+            // Create a new head based on the current direction
+            const newHead = { x: sloth[0].x, y: sloth[0].y };
+
+            switch (direction) {
+                case 'up':
+                    newHead.y--;
+                    break;
+                case 'down':
+                    newHead.y++;
+                    break;
+                case 'left':
+                    newHead.x--;
+                    break;
+                case 'right':
+                    newHead.x++;
+                    break;
+            }
+
+            // Add the new head to the front of the sloth array
+            sloth.unshift(newHead);
+
+            // Check if sloth ate the fruit
+            if (sloth[0].x === fruit.x && sloth[0].y === fruit.y) {
+                if (fruit.emoji === BONUS_FRUIT) {
+                    score += 5; // Bonus points for the bonus fruit
+                } else {
+                    score++;
+                }
+                scoreSpan.textContent = score;
+                generateFruit();
+            } else {
+                // Remove the last segment to simulate movement
+                sloth.pop();
+            }
+        }
+
+        // Generates a new random position for the fruit
+        function generateFruit() {
+            let newFruit;
+            let onSloth;
+            do {
+                onSloth = false;
+                newFruit = {
+                    x: Math.floor(Math.random() * (canvas.width / TILE_SIZE)),
+                    y: Math.floor(Math.random() * (canvas.height / TILE_SIZE))
+                };
+                // Ensure the fruit doesn't spawn on the sloth's body
+                for (const segment of sloth) {
+                    if (segment.x === newFruit.x && segment.y === newFruit.y) {
+                        onSloth = true;
+                        break;
+                    }
+                }
+            } while (onSloth);
+            
+            // 20% chance to generate a bonus fruit
+            if (Math.random() < 0.2) {
+                newFruit.emoji = BONUS_FRUIT;
+            } else {
+                newFruit.emoji = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+            }
+            
+            fruit = newFruit;
+        }
+
+        // Checks for collisions with walls or itself
+        function checkCollision() {
+            const head = sloth[0];
+            const hitWall = head.x < 0 || head.x >= (canvas.width / TILE_SIZE) || head.y < 0 || head.y >= (canvas.height / TILE_SIZE);
+            
+            let hitSelf = false;
+            for (let i = 1; i < sloth.length; i++) {
+                if (head.x === sloth[i].x && head.y === sloth[i].y) {
+                    hitSelf = true;
+                    break;
+                }
+            }
+
+            if (hitWall || hitSelf) {
+                endGame();
+            }
+        }
+
+        // End the game and show the game over screen
+        function endGame() {
+            isGameOver = true;
+            cancelAnimationFrame(gameLoopId);
+            finalScoreSpan.textContent = score;
+            gameOverOverlay.classList.add('active');
+
+            // Handle high score logic
+            const isNewHighScore = checkAndAddHighScore();
+            if (isNewHighScore) {
+                newRecordMessage.style.display = 'block';
+            }
+            displayScores(); // Update the high score list
+        }
+
+        // Renders the game elements on the canvas
+        function draw() {
+            // Clear the canvas
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw the sloth
+            ctx.font = `${TILE_SIZE}px serif`;
+            for (let i = 0; i < sloth.length; i++) {
+                const segment = sloth[i];
+                const emoji = i === 0 ? SLOTH_HEAD_EMOJI : SLOTH_BODY_EMOJI;
+                ctx.fillText(emoji, segment.x * TILE_SIZE, (segment.y * TILE_SIZE) + TILE_SIZE);
+            }
+
+            // Draw the fruit
+            ctx.font = `${TILE_SIZE}px serif`;
+            ctx.fillText(fruit.emoji, fruit.x * TILE_SIZE, (fruit.y * TILE_SIZE) + TILE_SIZE);
+        }
+
+        // High Score System Functions
+        function loadScores() {
+            try {
+                const scoresString = localStorage.getItem('slothHighScores');
+                if (scoresString) {
+                    highScores = JSON.parse(scoresString);
+                } else {
+                    highScores = [];
+                }
+            } catch (e) {
+                console.error("Failed to load scores from local storage:", e);
+                highScores = [];
+            }
+        }
+
+        function saveScores() {
+            try {
+                localStorage.setItem('slothHighScores', JSON.stringify(highScores));
+            } catch (e) {
+                console.error("Failed to save scores to local storage:", e);
+            }
+        }
+
+        function displayScores() {
+            highScoresList.innerHTML = '';
+            // Only show the top 5 scores
+            const topScores = highScores.slice(0, 5);
+            topScores.forEach(scoreEntry => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span>${scoreEntry.name}</span><span>${scoreEntry.score}</span>`;
+                highScoresList.appendChild(li);
+            });
+        }
+
+        function checkAndAddHighScore() {
+            const newEntry = { name: playerName, score: score };
+            
+            // Sort scores in descending order
+            highScores.sort((a, b) => b.score - a.score);
+
+            // Check if the score is high enough to be added
+            if (highScores.length < 5 || score > highScores[highScores.length - 1].score) {
+                highScores.push(newEntry);
+                highScores.sort((a, b) => b.score - a.score);
+                if (highScores.length > 5) {
+                    highScores.pop(); // Keep only the top 5
+                }
+                saveScores();
+                return true; // Return true if it's a new high score
+            }
+            return false;
+        }
+
+        function showStartScreen() {
+            startScreen.classList.add('active');
+            gameOverOverlay.classList.remove('active'); // The fix: hide the game over overlay
+            loadScores();
+            displayScores();
+        }
+
+        function hideStartScreen() {
+            startScreen.classList.remove('active');
+        }
+
+        // Keyboard and touch controls
+        function handleKeydown(event) {
+            if (changingDirection) return;
+            changingDirection = true;
+            const newDirection = event.key.replace('Arrow', '').toLowerCase();
+            const validDirections = ['up', 'down', 'left', 'right'];
+            if (!validDirections.includes(newDirection)) return;
+
+            // Prevent reversing direction
+            const isReversing = (newDirection === 'up' && direction === 'down') ||
+                               (newDirection === 'down' && direction === 'up') ||
+                               (newDirection === 'left' && direction === 'right') ||
+                               (newDirection === 'right' && direction === 'left');
+            if (!isReversing) {
+                direction = newDirection;
+            }
+        }
+
+        // Event listeners for game actions
+        window.addEventListener('keydown', handleKeydown);
+
+        startButton.addEventListener('click', startGame);
+        playAgainBtn.addEventListener('click', showStartScreen);
+        
+        upBtn.addEventListener('click', () => {
+            if (changingDirection || direction === 'down') return;
+            changingDirection = true;
+            direction = 'up';
+        });
+
+        downBtn.addEventListener('click', () => {
+            if (changingDirection || direction === 'up') return;
+            changingDirection = true;
+            direction = 'down';
+        });
+
+        leftBtn.addEventListener('click', () => {
+            if (changingDirection || direction === 'right') return;
+            changingDirection = true;
+            direction = 'left';
+        });
+
+        rightBtn.addEventListener('click', () => {
+            if (changingDirection || direction === 'left') return;
+            changingDirection = true;
+            direction = 'right';
+        });
+
+        // Add event listeners for difficulty change
+        difficultyRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (!isGameOver) {
+                    endGame(); // End current game to prevent issues
+                }
+            });
+        });
+
+        // Initial setup
+        window.onload = function() {
+            showStartScreen();
+            playerNameInput.focus();
+        };
+
+        // Handle resize events to keep the canvas responsive
+        window.addEventListener('resize', () => {
+            // End the current game and go to the start screen on resize
+            endGame();
+        });
+
+    </script>
+</body>
+</html>
